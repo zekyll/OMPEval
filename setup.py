@@ -27,6 +27,8 @@ ext_modules = [
 ]
 
 setup(
+    name="ompeval",
+    version="0.1.0",
     ext_modules=ext_modules,
     cmdclass={"build_ext": build_ext},
     zip_safe=False,
