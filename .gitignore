@@ -1,0 +1,26 @@
+# Compiled Object files
+*.o
+*.obj
+*.lo
+*.so
+*.dylib
+*.dll
+*.a
+*.lib
+
+# Executables
+*.exe
+*.out
+*.app
+test
+benchmark
+
+# C++ Build artifacts
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg
+*.egg-info/
+dist/
