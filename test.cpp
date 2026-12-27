@@ -366,6 +366,69 @@ class EquityCalculatorTest : public ttest::TestBase
         TTEST_EQUAL(r.hands >= 3000000 && r.hands <= 3000000 + 16 * 0x1000, true);
     }
 
+    TTEST_CASE("Monte Carlo hand limit counts each completed batch once")
+    {
+        const auto board = CardRange::getCardMask("TcJcQcKcAc");
+        for (double updateInterval : {0.0, 60.0}) {
+            for (uint64_t limit : {4095u, 4096u, 4097u}) {
+                eq.setHandLimit(limit);
+                TTEST_EQUAL(eq.start({"2c3d", "4c5s"}, board, 0, false, 0,
+                        nullptr, updateInterval, 1), true);
+                eq.wait();
+                const auto r = eq.getResults();
+                const uint64_t expected = limit <= 4096 ? 4096 : 8192;
+                TTEST_EQUAL(r.finished, true);
+                TTEST_EQUAL(r.hands, expected);
+                TTEST_EQUAL(r.evaluations, expected);
+                TTEST_EQUAL(r.winsByPlayerMask[3], expected);
+                TTEST_EQUAL(r.ties[0], expected / 2.0);
+                TTEST_EQUAL(r.ties[1], expected / 2.0);
+            }
+        }
+    }
+
+    TTEST_CASE("Monte Carlo callback cancellation counts each worker batch once")
+    {
+        const auto board = CardRange::getCardMask("TcJcQcKcAc");
+        eq.setHandLimit(3 * 4096u);
+        for (unsigned workers : {2u, 1u}) {
+            auto stop = [&](const EquityCalculator::Results& r){
+                if (!r.finished)
+                    eq.stop();
+            };
+            TTEST_EQUAL(eq.start({"2c3d", "4c5s"}, board, 0, false, 0, stop, 0, workers), true);
+            eq.wait();
+            const auto r = eq.getResults();
+            const uint64_t expected = workers * 4096u;
+            TTEST_EQUAL(r.finished, true);
+            TTEST_EQUAL(r.hands, expected);
+            TTEST_EQUAL(r.evaluations, expected);
+            TTEST_EQUAL(r.winsByPlayerMask[3], expected);
+        }
+    }
+
+    TTEST_CASE("Monte Carlo stdev stop preserves the last live result")
+    {
+        eq.setHandLimit(3 * 4096u);
+        EquityCalculator::Results live;
+        auto save = [&](const EquityCalculator::Results& r){
+            if (!r.finished)
+                live = r;
+        };
+        const auto board = CardRange::getCardMask("TcJcQcKcAc");
+        TTEST_EQUAL(eq.start({"2c3d", "4c5s"}, board, 0, false, 1e-4, save, 0, 1), true);
+        eq.wait();
+        const auto r = eq.getResults();
+        TTEST_EQUAL(r.finished, true);
+        TTEST_EQUAL(live.hands, uint64_t(4096));
+        TTEST_EQUAL(r.hands, live.hands);
+        TTEST_EQUAL(r.evaluations, live.evaluations);
+        TTEST_EQUAL(r.equity[0], live.equity[0]);
+        TTEST_EQUAL(r.stdev, live.stdev);
+        TTEST_EQUAL(r.stdevPerHand, live.stdevPerHand);
+    }
+
+
     TTEST_CASE("test 1 - enumeration") { enumTest(TESTDATA[0]); }
     TTEST_CASE("test 1 - monte carlo") { monteCarloTest(TESTDATA[0]); }
     TTEST_CASE("test 2 - enumeration") { enumTest(TESTDATA[1]); }
