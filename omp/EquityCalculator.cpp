@@ -159,9 +159,9 @@ void EquityCalculator::simulateRandomWalkMonteCarlo()
             // Update results periodically.
             if ((stats.evalCount & 0xfff) == 0) {
                 updateResults(stats, false);
+                stats = BatchResults(nplayers);
                 if (mStopped)
                     break;
-                stats = BatchResults(nplayers);
                 // Occasionally do a full randomization, because in some rare cases the random walk might
                 // not be able to visit all preflop combinations by changing just one hand at a time.
                 // This shouldn't happen if MAX_COMBINED_RANGE_SIZE is big enough, but extra randomization never hurts.
